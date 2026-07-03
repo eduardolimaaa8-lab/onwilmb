@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ONWIL - JUNGLE EDITION</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+body{
+    font-family:Arial, sans-serif;
+    overflow:hidden;
+    touch-action: none;
+    background: #000;
+}
+
+#menu{
+    width:100vw;
+    height:100vh;
+    background:linear-gradient(135deg, #134e5e 0%, #71b280 100%);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    z-index:1000;
+    position:fixed;
+}
+
+#menu.oculto{
+    display:none;
+}
+
+#menuTitulo{
+    font-size:60px;
+    color:white;
+    margin-bottom:30px;
+    text-shadow:3px 3px 6px rgba(0,0,0,0.5);
+}
+
+#menuRecord{
+    font-size:25px;
+    color:#ffd700;
+    margin-bottom:50px;
+}
+
+#btnJugar{
+    padding:20px 50px;
+    font-size:30px;
+    background:#ffd700;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+    transition:all 0.3s;
+}
+
+#btnJugar:hover{
+    background:#ffed4e;
+    transform:scale(1.1);
+}
+
+#juego{
+    width:100vw;
+    height:100vh;
+    position:relative;
+    overflow:hidden;
+}
+
+#fondo{
+    width:100%;
+    height:100%;
+    position:absolute;
+    top:0;
+    left:0;
+    background-image: url('selva.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: filter 0.5s ease;
+}
+
+.nivel1{ filter: brightness(1) contrast(1); }
+.nivel2{ filter: brightness(0.8) sepia(0.15); }
+.nivel3{ filter: brightness(0.6) hue-rotate(30deg); }
+.nivel4{ filter: brightness(0.45) saturate(1.3); }
+
+#interfaz{
+    position:absolute;
+    top:15px;
+    left:10px;
+    right:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    z-index:100;
+    color:white;
+    font-size:22px;
+    font-weight:bold;
+    text-shadow:2px 2px 4px rgba(0,0,0,0.8);
+    gap: 5px;
+}
+
+#nivel, #puntos, #vidas{
+    background:rgba(0,0,0,0.6);
+    padding:8px 12px;
+    border-radius:5px;
+    border: 1px solid rgba(255,255,255,0.15);
+    white-space: nowrap;
+}
+
+#btnPausa{
+    padding:8px 15px;
+    font-size:16px;
+    background:#ff6b6b;
+    border:none;
+    border-radius:5px;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+    transition:all 0.3s;
+    white-space: nowrap;
+}
+
+#btnPausa:hover{
+    background:#ff8787;
+}
+
+#btnPausa.pausado{
+    background:#51cf66;
+}
+
+#btnPausa.pausado:hover{
+    background:#69db7c;
+}
+
+@media (max-width: 600px) {
+    #interfaz {
+        top: 10px;
+        font-size: 16px;
+    }
+    #nivel, #puntos, #vidas {
+        padding: 6px 10px;
+    }
+    #btnPausa {
+        padding: 6px 10px;
+        font-size: 14px;
+    }
+}
+
+#jugador{
+    width:60px;
+    height:60px;
+    position:absolute;
+    left:100px;
+    top:100px;
+    z-index:10;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:50px;
+    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.5));
+}
+
+#moneda{
+    width:35px;
+    height:35px;
+    background:gold;
+    border-radius:50%;
+    position:absolute;
+    z-index:5;
+    box-shadow:0 0 15px gold;
+}
+
+.enemigo{
+    width:60px;
+    height:60px;
+    position:absolute;
+    z-index:5;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:50px;
+    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.5));
+}
+
+.botiquin{
+    width:40px;
+    height:40px;
+    background:#00ff00;
+    position:absolute;
+    border-radius:50%;
+    z-index:5;
+    box-shadow:0 0 10px #00ff00;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:25px;
+}
+
+.disparo{
+    width:14px;
+    height:14px;
+    background:yellow;
+    border-radius:50%;
+    position:absolute;
+    z-index:8;
+    box-shadow:0 0 8px orange;
+}
+
+.explosion{
+    position:absolute;
+    width:80px;
+    height:80px;
+    background:radial-gradient(circle, #ffe600 0%, #ff6b00 50%, transparent 70%);
+    border-radius:50%;
+    animation:explotar 0.5s ease-out forwards;
+    z-index:50;
+}
+
+@keyframes explotar{
+    0%{ transform:scale(0); opacity:1; }
+    100%{ transform:scale(1); opacity:0; }
+}
+
+#pantallaVictoria, #pantallaGameOver{
+    position:fixed;
+    width:100vw;
+    height:100vh;
+    background:rgba(0,0,0,0.85);
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    z-index:999;
+    color:white;
+}
+
+#pantallaVictoria.mostrar, #pantallaGameOver.mostrar{
+    display:flex;
+}
+
+#pantallaVictoria h1{ font-size:80px; margin-bottom:30px; color:#ffd700; text-shadow:3px 3px 6px rgba(0,0,0,0.8); }
+#pantallaGameOver h1{ font-size:80px; margin-bottom:30px; color:#ff6b6b; text-shadow:3px 3px 6px rgba(0,0,0,0.8); }
+#pantallaVictoria p, #pantallaGameOver p{ font-size:40px; margin-bottom:50px; }
+
+#btnContinuar, #btnVolverMenu{
+    padding:20px 50px;
+    font-size:30px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+    transition:all 0.3s;
+    color:white;
+}
+
+#btnContinuar{ background:#51cf66; }
+#btnContinuar:hover{ background:#69db7c; transform:scale(1.1); }
+#btnVolverMenu{ background:#ff6b6b; }
+#btnVolverMenu:hover{ background:#ff8787; transform:scale(1.1); }
+
+/* Controles móviles táctiles */
+#controlesMovil {
+    display: none;
+    touch-action: none;
+}
+
+@media (max-width: 1024px) {
+    #controlesMovil {
+        display: block;
+    }
+}
+
+#joystickContenedor {
+    position: absolute;
+    bottom: 50px;
+    left: 30px;
+    width: 110px;
+    height: 110px;
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-radius: 50%;
+    z-index: 200;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: none;
+}
+
+#joystickPivote {
+    width: 45px;
+    height: 45px;
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+
+#btnDisparoMovil {
+    position: absolute;
+    bottom: 55px;
+    right: 30px;
+    width: 85px;
+    height: 85px;
+    background: rgba(255, 87, 87, 0.7);
+    border: 3px solid rgba(255, 255, 255, 0.6);
+    border-radius: 50%;
+    z-index: 200;
+    font-size: 32px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    touch-action: none;
+}
+
+#btnDisparoMovil:active {
+    background: rgba(255, 87, 87, 0.9);
+    transform: scale(0.9);
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+    <div id="menuTitulo">🌴 Onwil: Jungle</div>
+    <div id="menuRecord">Récord: <span id="recordMostrado">0</span></div>
+    <button id="btnJugar">ENTRAR A LA SELVA</button>
+</div>
+
+<div id="pantallaVictoria">
+    <h1>🏆 ¡VICTORIA REAL!</h1>
+    <p>¡Dominaste la selva con 1000 puntos!</p>
+    <button id="btnContinuar">CONTINUAR</button>
+</div>
+
+<div id="pantallaGameOver">
+    <h1>valiste vrg</h1>
+    <p id="puntajeFinal"></p>
+    <button id="btnVolverMenu">VOLVER AL MENÚ</button>
+</div>
+
+<div id="juego">
+    <div id="fondo" class="nivel1"></div>
+    
+    <div id="interfaz">
+        <div id="nivel">Niv: <span id="nivelNumero">1</span></div>
+        <div id="puntos">Pts: <span id="puntosNumero">0</span></div>
+        <div id="vidas">❤️ <span id="vidasNumero">3</span></div>
+        <button id="btnPausa">⏸️ PAUSA</button>
+    </div>
+
+    <div id="jugador">🐍</div>
+    <div id="moneda"></div>
+
+    <div id="controlesMovil">
+        <div id="joystickContenedor">
+            <div id="joystickPivote"></div>
+        </div>
+        <div id="btnDisparoMovil">🔥</div>
+    </div>
+</div>
+
+<script>
+// ============ ELEMENTOS ============
+const menu = document.getElementById("menu");
+const btnJugar = document.getElementById("btnJugar");
+const juego = document.getElementById("juego");
+const jugador = document.getElementById("jugador");
+const moneda = document.getElementById("moneda");
+const fondo = document.getElementById("fondo");
+const btnPausa = document.getElementById("btnPausa");
+const pantallaVictoria = document.getElementById("pantallaVictoria");
+const pantallaGameOver = document.getElementById("pantallaGameOver");
+const btnContinuar = document.getElementById("btnContinuar");
+const btnVolverMenu = document.getElementById("btnVolverMenu");
+const recordMostrado = document.getElementById("recordMostrado");
+
+const joystickContenedor = document.getElementById("joystickContenedor");
+const joystickPivote = document.getElementById("joystickPivote");
+const btnDisparoMovil = document.getElementById("btnDisparoMovil");
+
+// ============ VARIABLES ============
+let x = 100;
+let y = 100;
+let puntos = 0;
+let vidas = 3;
+let nivel = 1;
+let pausado = false;
+let disparos = [];
+let enemigos = [];
+let botiquines = [];
+let juegoActivo = false;
+let bucleIniciado = false;
+const teclas = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+const animalesSelva = ["🐯", "🦁", "🐆", "🦍", "🐊"];
+
+// Sistema Joystick Móvil
+let toqueId = null;
+let joyX = 0;
+let joyY = 0;
+const VELOCIDAD_BASE = 12;
+
+// ============ AUDIO SYNTH ============
+function crearSonido(frecuencia, duracion) {
+    try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        oscillator.frequency.value = frecuencia;
+        oscillator.type = 'sine';
+        gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duracion);
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + duracion);
+    } catch(e) { console.log("Audio desactivado"); }
+}
+
+// ============ LIMPIEZA DEL MAPA ============
+function limpiarElementosAnteriores() {
+    enemigos.forEach(e => { if(e.elemento?.parentNode) e.elemento.parentNode.removeChild(e.elemento); });
+    disparos.forEach(d => { if(d.elemento?.parentNode) d.elemento.parentNode.removeChild(d.elemento); });
+    botiquines.forEach(b => { if(b.elemento?.parentNode) b.elemento.parentNode.removeChild(b.elemento); });
+    document.querySelectorAll('.enemigo, .disparo, .botiquin, .explosion').forEach(el => el.remove());
+}
+
+// ============ INICIALIZACIÓN ============
+function inicializarJuego() {
+    limpiarElementosAnteriores();
+    menu.classList.add("oculto");
+    pantallaVictoria.classList.remove("mostrar");
+    pantallaGameOver.classList.remove("mostrar");
+    
+    juegoActivo = true;
+    pausado = false;
+    x = window.innerWidth / 2 - 30;
+    y = window.innerHeight / 2 - 30;
+    puntos = 0;
+    vidas = 3;
+    disparos = [];
+    enemigos = [];
+    botiquines = [];
+    
+    btnPausa.classList.remove("pausado");
+    btnPausa.innerHTML = "⏸️ PAUSA";
+    
+    jugador.style.left = x + "px";
+    jugador.style.top = y + "px";
+    
+    actualizarUI();
+    actualizarNivel();
+    crearEnemigos();
+    crearMoneda();
+    
+    if (!bucleIniciado) {
+        bucleIniciado = true;
+        bucleJuego();
+    }
+}
+
+function actualizarNivel() {
+    nivel = Math.floor(puntos / 200) + 1;
+    const fondos = ["nivel1", "nivel2", "nivel3", "nivel4"];
+    fondo.className = fondos[Math.min(nivel - 1, 3)];
+    document.getElementById("nivelNumero").innerText = nivel;
+}
+
+function crearEnemigos() {
+    enemigos.forEach(e => { if(e.elemento?.parentNode) e.elemento.parentNode.removeChild(e.elemento); });
+    enemigos = [];
+    const cantidadEnemigos = Math.min(1 + Math.floor(puntos / 300), 4);
+    
+    for(let i = 0; i < cantidadEnemigos; i++) {
+        const div = document.createElement("div");
+        div.className = "enemigo";
+        div.innerHTML = animalesSelva[Math.floor(Math.random() * animalesSelva.length)];
+        
+        let ex = Math.random() * (window.innerWidth - 60);
+        let ey = Math.random() * (window.innerHeight - 160) + 100;
+        
+        div.style.left = ex + "px";
+        div.style.top = ey + "px";
+        juego.appendChild(div);
+        
+        enemigos.push({ x: ex, y: ey, elemento: div, velocidad: 1.5 + (puntos / 500) });
+    }
+}
+
+function crearMoneda() {
+    const mx = Math.random() * (window.innerWidth - 35);
+    const my = Math.random() * (window.innerHeight - 160) + 100;
+    moneda.style.left = mx + "px";
+    moneda.style.top = my + "px";
+}
+
+function crearBotiquin() {
+    const div = document.createElement("div");
+    div.className = "botiquin";
+    div.innerHTML = "❤️";
+    const bx = Math.random() * (window.innerWidth - 40);
+    const by = Math.random() * (window.innerHeight - 160) + 100;
+    div.style.left = bx + "px";
+    div.style.top = by + "px";
+    juego.appendChild(div);
+    botiquines.push({ x: bx, y: by, elemento: div });
+}
+
+function actualizarUI() {
+    document.getElementById("puntosNumero").innerText = puntos;
+    document.getElementById("vidasNumero").innerText = vidas;
+    recordMostrado.innerText = localStorage.getItem("record") || 0;
+}
+
+function crearExplosion(ex, ey) {
+    const exp = document.createElement("div");
+    exp.className = "explosion";
+    exp.style.left = (ex - 10) + "px";
+    exp.style.top = (ey - 10) + "px";
+    juego.appendChild(exp);
+    crearSonido(420, 0.1);
+    setTimeout(() => { if(exp.parentNode) exp.parentNode.removeChild(exp); }, 500);
+}
+
+function dispararAccion() {
+    if(!juegoActivo || pausado) return;
+    let vx = 14;
+    let vy = 0;
+
+    if (enemigos.length > 0) {
+        let cercano = enemigos[0];
+        let minDist = Math.hypot(enemigos[0].x - x, enemigos[0].y - y);
+
+        for (let i = 1; i < enemigos.length; i++) {
+            let dist = Math.hypot(enemigos[i].x - x, enemigos[i].y - y);
+            if (dist < minDist) { minDist = dist; cercano = enemigos[i]; }
+        }
+
+        let dx = cercano.x - x;
+        let dy = cercano.y - y;
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+            vx = dx > 0 ? 14 : -14; vy = 0;
+        } else {
+            vx = 0; vy = dy > 0 ? 14 : -14;
+        }
+    }
+
+    const d = { x: x + 22, y: y + 22, vx: vx, vy: vy };
+    const div = document.createElement("div");
+    div.className = "disparo";
+    div.style.left = d.x + "px";
+    div.style.top = d.y + "px";
+    d.elemento = div;
+    juego.appendChild(div);
+    disparos.push(d);
+    crearSonido(320, 0.05);
+}
+
+// ============ BUCLE PRINCIPAL ============
+function bucleJuego() {
+    if(!juegoActivo) {
+        requestAnimationFrame(bucleJuego);
+        return;
+    }
+    
+    if(!pausado) {
+        // Movimiento por teclado PC
+        if(teclas.ArrowRight) x = Math.min(x + VELOCIDAD_BASE, window.innerWidth - 60);
+        if(teclas.ArrowLeft) x = Math.max(x - VELOCIDAD_BASE, 0);
+        if(teclas.ArrowUp) y = Math.max(y - VELOCIDAD_BASE, 75); 
+        if(teclas.ArrowDown) y = Math.min(y + VELOCIDAD_BASE, window.innerHeight - 60);
+        
+        // Movimiento por Joystick Celular
+        if (joyX !== 0 || joyY !== 0) {
+            x = Math.max(0, Math.min(window.innerWidth - 60, x + joyX * VELOCIDAD_BASE));
+            y = Math.max(75, Math.min(window.innerHeight - 60, y + joyY * VELOCIDAD_BASE));
+        }
+        
+        // Movimiento de Enemigos
+        for(let i = 0; i < enemigos.length; i++) {
+            let ex = enemigos[i].x;
+            let ey = enemigos[i].y;
+            const vel = enemigos[i].velocidad;
+            
+            if(ex < x) ex += vel;
+            if(ex > x) ex -= vel;
+            if(ey < y) ey += vel;
+            if(ey > y) ey -= vel;
+            
+            enemigos[i].x = ex;
+            enemigos[i].y = ey;
+            enemigos[i].elemento.style.left = ex + "px";
+            enemigos[i].elemento.style.top = ey + "px";
+            
+            if(Math.abs(x - ex) < 42 && Math.abs(y - ey) < 42) {
+                vidas--;
+                crearSonido(180, 0.25);
+                actualizarUI();
+                
+                if(vidas <= 0) {
+                    finalizarJuego();
+                    requestAnimationFrame(bucleJuego);
+                    return;
+                } else {
+                    ex = Math.random() * (window.innerWidth - 60);
+                    ey = Math.random() * (window.innerHeight - 160) + 100;
+                    enemigos[i].x = ex;
+                    enemigos[i].y = ey;
+                }
+            }
+        }
+        
+        // Movimiento de disparos
+        for(let i = disparos.length - 1; i >= 0; i--) {
+            disparos[i].x += disparos[i].vx;
+            disparos[i].y += disparos[i].vy;
+            disparos[i].elemento.style.left = disparos[i].x + "px";
+            disparos[i].elemento.style.top = disparos[i].y + "px";
+            
+            let golpe = false;
+            for(let j = 0; j < enemigos.length; j++) {
+                if(Math.abs(disparos[i].x - (enemigos[j].x + 20)) < 35 && 
+                   Math.abs(disparos[i].y - (enemigos[j].y + 20)) < 35) {
+                    crearExplosion(enemigos[j].x + 30, enemigos[j].y + 30);
+                    if(enemigos[j].elemento?.parentNode) enemigos[j].elemento.parentNode.removeChild(enemigos[j].elemento);
+                    enemigos.splice(j, 1);
+                    puntos += 10;
+                    golpe = true;
+                    if(enemigos.length === 0) crearEnemigos();
+                    break;
+                }
+            }
+            
+            if(golpe) {
+                if(disparos[i].elemento?.parentNode) disparos[i].elemento.parentNode.removeChild(disparos[i].elemento);
+                disparos.splice(i, 1);
+            } else if(disparos[i].x > window.innerWidth + 20 || disparos[i].x < -20 || disparos[i].y > window.innerHeight + 20 || disparos[i].y < -20) {
+                if(disparos[i].elemento?.parentNode) disparos[i].elemento.parentNode.removeChild(disparos[i].elemento);
+                disparos.splice(i, 1);
+            }
+        }
+        
+        // Recolección de Monedas
+        const mx = parseFloat(moneda.style.left) || 0;
+        const my = parseFloat(moneda.style.top) || 0;
+        if(Math.abs(x - mx) < 40 && Math.abs(y - my) < 40) {
+            puntos += 5;
+            crearSonido(750, 0.1);
+            crearMoneda();
+            if(Math.random() < 0.25) crearBotiquin();
+        }
+        
+        // Recolección de Botiquines
+        for(let i = botiquines.length - 1; i >= 0; i--) {
+            if(Math.abs(x - botiquines[i].x) < 40 && Math.abs(y - botiquines[i].y) < 40) {
+                if(vidas < 3) vidas++;
+                if(botiquines[i].elemento?.parentNode) botiquines[i].elemento.parentNode.removeChild(botiquines[i].elemento);
+                botiquines.splice(i, 1);
+            }
+        }
+        
+        actualizarNivel();
+        actualizarUI();
+        
+        if(puntos >= 1000) {
+            juegoActivo = false;
+            pantallaVictoria.classList.add("mostrar");
+        }
+    }
+    
+    jugador.style.left = x + "px";
+    jugador.style.top = y + "px";
+    requestAnimationFrame(bucleJuego);
+}
+
+// ============ CONTROLES TECLADO PC ============
+window.addEventListener("keydown", (e) => {
+    if(!juegoActivo) return;
+    if(pausado && e.key !== 'Escape') return;
+    if(["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        teclas[e.key] = true;
+        e.preventDefault();
+    }
+    if(e.key === " " && !pausado) {
+        dispararAccion();
+        e.preventDefault();
+    }
+    if(e.key === 'Escape') btnPausa.click();
+});
+
+window.addEventListener("keyup", (e) => {
+    if(["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        teclas[e.key] = false;
+        e.preventDefault();
+    }
+});
+
+// ============ CONTROLES TÁCTILES CELULARES ============
+joystickContenedor.addEventListener("touchstart", (e) => {
+    if(!juegoActivo || pausado) return;
+    e.preventDefault();
+    const toque = e.changedTouches[0];
+    toqueId = toque.identifier;
+    procesarMovimientoJoystick(toque);
+}, { passive: false });
+
+joystickContenedor.addEventListener("touchmove", (e) => {
+    if(!juegoActivo || pausado) return;
+    e.preventDefault();
+    for (let toque of e.touches) {
+        if (toque.identifier === toqueId) {
+            procesarMovimientoJoystick(toque);
+        }
+    }
+}, { passive: false });
+
+joystickContenedor.addEventListener("pointerdown", (e) => {
+    if(!juegoActivo || pausado) return;
+    e.preventDefault();
+    toqueId = e.pointerId;
+    procesarMovimientoJoystick(e);
+    joystickContenedor.setPointerCapture(e.pointerId);
+});
+
+joystickContenedor.addEventListener("pointermove", (e) => {
+    if(!juegoActivo || pausado || e.pointerId !== toqueId) return;
+    e.preventDefault();
+    procesarMovimientoJoystick(e);
+});
+
+function registrarFinToque(e) {
+    if (e.changedTouches) {
+        for (let toque of e.changedTouches) {
+            if (toque.identifier === toqueId) {
+                toqueId = null;
+                joyX = 0;
+                joyY = 0;
+                joystickPivote.style.transform = "translate(0px, 0px)";
+            }
+        }
+    } else {
+        if (e.pointerId === toqueId) {
+            toqueId = null;
+            joyX = 0;
+            joyY = 0;
+            joystickPivote.style.transform = "translate(0px, 0px)";
+        }
+    }
+}
+joystickContenedor.addEventListener("touchend", registrarFinToque, { passive: false });
+joystickContenedor.addEventListener("touchcancel", registrarFinToque, { passive: false });
+joystickContenedor.addEventListener("pointerup", registrarFinToque);
+joystickContenedor.addEventListener("pointercancel", registrarFinToque);
+
+function procesarMovimientoJoystick(toque) {
+    const rect = joystickContenedor.getBoundingClientRect();
+    const centroX = rect.left + rect.width / 2;
+    const centroY = rect.top + rect.height / 2;
+    
+    let deltaX = toque.clientX - centroX;
+    let deltaY = toque.clientY - centroY;
+    const distancia = Math.hypot(deltaX, deltaY);
+    const maxDistancia = rect.width / 2;
+
+    if (distancia > maxDistancia) {
+        deltaX = (deltaX / distancia) * maxDistancia;
+        deltaY = (deltaY / distancia) * maxDistancia;
+    }
+
+    joystickPivote.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+
+    // Mayor sensibilidad al tacto
+    joyX = (deltaX / maxDistancia) * 1.4;
+    joyY = (deltaY / maxDistancia) * 1.4;
+
+    if (joyX > 1) joyX = 1;
+    if (joyX < -1) joyX = -1;
+    if (joyY > 1) joyY = 1;
+    if (joyY < -1) joyY = -1;
+}
+
+btnDisparoMovil.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if(!juegoActivo || pausado) return;
+    dispararAccion();
+}, { passive: false });
+
+btnDisparoMovil.addEventListener("click", (e) => {
+    e.preventDefault();
+    if(!juegoActivo || pausado) return;
+    dispararAccion();
+});
+
+// ============ BOTONES INTERFAZ ============
+btnPausa.addEventListener("click", () => {
+    if(!juegoActivo) return;
+    pausado = !pausado;
+    btnPausa.className = pausado ? "pausado" : "";
+    btnPausa.innerHTML = pausado ? "▶️" : "⏸️ PAUSA";
+});
+
+function finalizarJuego() {
+    juegoActivo = false;
+    const record = parseInt(localStorage.getItem("record")) || 0;
+    if(puntos > record) { localStorage.setItem("record", puntos); }
+    document.getElementById("puntajeFinal").innerText = "Puntos obtenidos: " + puntos;
+    pantallaGameOver.classList.add("mostrar");
+}
+
+btnJugar.addEventListener("click", inicializarJuego);
+btnContinuar.addEventListener("click", inicializarJuego);
+btnVolverMenu.addEventListener("click", () => {
+    pantallaGameOver.classList.remove("mostrar");
+    menu.classList.remove("oculto");
+    juegoActivo = false;
+    limpiarElementosAnteriores();
+    actualizarUI();
+});
+
+recordMostrado.innerText = localStorage.getItem("record") || 0;
+</script>
+</body>
+</html>
